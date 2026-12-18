@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -29,7 +30,9 @@ func Migrate(db *gorm.DB) {
 
 func main() {
 	// The benchmark parsers read this marker as the start of app boot. The binary is the whole start command.
-	fmt.Printf("::bench::start %d\n", time.Now().UnixMilli())
+	startMs := time.Now().UnixMilli()
+	fmt.Printf("::bench::start %d\n", startMs)
+	var listeningMs int64
 
 	db := common.Init()
 	Migrate(db)
@@ -71,7 +74,12 @@ func main() {
 	if deployment == "" {
 		deployment = "unknown"
 	}
+	// Workaround: Railway sometimes drops the first lines that a container prints, the markers included. The first
+	// /version request comes after the app is up, and Railway keeps lines printed that late, so print both markers
+	// again with their original times. The parsers use the first copy of each marker.
+	var reprint sync.Once
 	r.GET("/version", func(c *gin.Context) {
+		reprint.Do(func() { fmt.Printf("::bench::start %d\n::bench::listening %d\n", startMs, listeningMs) })
 		c.JSON(200, gin.H{"commit": commit, "run": runID, "deployment": deployment})
 	})
 
@@ -93,7 +101,8 @@ func main() {
 	if err != nil {
 		log.Fatal("failed to start server:", err)
 	}
-	fmt.Printf("::bench::listening %d\n", time.Now().UnixMilli())
+	listeningMs = time.Now().UnixMilli()
+	fmt.Printf("::bench::listening %d\n", listeningMs)
 	if err := r.RunListener(listener); err != nil {
 		log.Fatal("failed to start server:", err)
 	}

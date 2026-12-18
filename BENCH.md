@@ -25,7 +25,7 @@ The app already binds all interfaces (`r.Run(":" + port)`) and reads `PORT`. The
 | Start | `./app` | `::bench::start` (first line of `main`) / `::bench::listening` |
 | Health | `GET /api/tags` returns 200 `{"tags":[]}` | |
 
-Every `::bench::` marker ends with the wall-clock time in epoch milliseconds. At runtime, `::bench::start` marks the start of the start command and `::bench::listening` marks the bound listen socket.
+Every `::bench::` marker ends with the wall-clock time in epoch milliseconds. At runtime, `::bench::start` marks the start of the start command and `::bench::listening` marks the bound listen socket. The first `/version` request prints both runtime markers again with their original times: a workaround for Railway, which sometimes drops the first lines that a container prints. The parsers use the first copy of each marker.
 
 Go has no separate install step. `go mod download` is the install, and compile plus link is the build. `go mod download` downloads all modules in `go.sum`, test-only ones too.
 
