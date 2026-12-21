@@ -1,3 +1,3 @@
 package main
 
-const benchTouch = "2026-12-21-gh29-railway-go-r2-061841"
+const benchTouch = "2026-12-21-gh29-render-go-r1-061854"
